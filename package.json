@@ -17,7 +17,7 @@
     "db:start": "supabase start -x realtime,storage-api,imgproxy,studio,postgres-meta,edge-runtime,logflare,vector,supavisor",
     "db:reset": "supabase db reset",
     "db:stop": "supabase stop",
-    "db:types": "supabase gen types typescript --schema public > src/lib/database.types.ts"
+    "db:types": "supabase gen types typescript --schema trail > src/lib/database.types.ts"
   },
   "dependencies": {
     "@fontsource-variable/commissioner": "^5.3.1",

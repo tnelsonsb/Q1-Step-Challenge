@@ -4,5 +4,5 @@ import { supabaseEnv } from "./env";
 
 export function createClient() {
   const { url, key } = supabaseEnv();
-  return createBrowserClient<Database>(url, key);
+  return createBrowserClient<Database, "trail">(url, key, { db: { schema: "trail" } });
 }

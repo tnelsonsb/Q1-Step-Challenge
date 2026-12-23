@@ -49,7 +49,7 @@ async function accessToken(page: Page) {
 const api = (path: string, token?: string, body?: object) =>
   fetch(`${API}/rest/v1/${path}`, {
     method: body ? "POST" : "GET",
-    headers: { apikey: KEY, "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
+    headers: { apikey: KEY, "Accept-Profile": "trail", "Content-Profile": "trail", "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
     body: body && JSON.stringify(body),
   });
 
@@ -65,7 +65,7 @@ test("signed-out visitors reach only the sign-in page", async ({ page }) => {
 
 test("a participant signs in with an emailed code and joins with the staff code", async () => {
   await clock("2027-01-08T12:00"); // Friday of the first week
-  await sql("select private.set_signup_code('ALOHA-2027')");
+  await sql("select trail_private.set_signup_code('ALOHA-2027')");
   const { code } = await requestCode(kai, "kai@example.test");
   await kai.getByLabel("Sign-in code").fill("000000");
   await kai.getByRole("button", { name: "Sign in" }).click();
@@ -119,7 +119,7 @@ test("reports a week, sees the score at once and can edit until the cutoff", asy
   await kai.getByLabel("Swim minutes").fill("");
   await kai.getByRole("button", { name: "Save changes" }).click();
   await expect(kai.getByRole("heading", { name: "Saved: 47,000 credited steps" })).toBeVisible();
-  expect(await sql("select count(*)::int as n from public.weekly_reports")).toEqual([{ n: 1 }]);
+  expect(await sql("select count(*)::int as n from trail.weekly_reports")).toEqual([{ n: 1 }]);
 
   await kai.goto("/progress");
   await expect(kai.getByText("Pending", { exact: true })).toBeVisible();
@@ -142,7 +142,7 @@ test("participants cannot reach organizer tools or other people's reports", asyn
   const publish = await api("rpc/publish_week", token, { p_week_start: "2027-01-04", p_expected_revision: 0 });
   expect([publish.status, (await publish.json()).message]).toEqual([403, "Organizer access is required."]);
   expect((await fetch(`${API}/rest/v1/weekly_reports?week_start=eq.2027-01-04`, {
-    method: "PATCH", headers: { apikey: KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: '{"tracked_steps":999999}',
+    method: "PATCH", headers: { apikey: KEY, "Content-Profile": "trail", Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: '{"tracked_steps":999999}',
   })).status).toBe(403);
 });
 
@@ -152,7 +152,7 @@ test("an organizer signs in by email link, corrects a report and publishes", asy
   await organizer.goto(link);
   await organizer.getByRole("button", { name: "Sign in" }).click();
   await expect(organizer).toHaveURL(/\/join$/);
-  await sql("select private.grant_organizer('malia@example.test')");
+  await sql("select trail_private.grant_organizer('malia@example.test')");
   await organizer.goto("/");
   await expect(organizer).toHaveURL(/\/organizer$/);
   await expect(organizer.getByText("Ready to review")).toHaveCount(1);
@@ -221,8 +221,8 @@ test("finishes the season with both certificates", async () => {
   // Publish the remaining weeks through the same function the button calls.
   await sql(`do $$ declare w date; begin
     perform set_config('request.jwt.claims', '{"sub":"${id}"}', true);
-    for w in select week_start from private.active_weeks where private.revision(week_start) = 0 order by 1 loop
-      perform public.publish_week(w, 0); end loop; end $$`);
+    for w in select week_start from trail_private.active_weeks where trail_private.revision(week_start) = 0 order by 1 loop
+      perform trail.publish_week(w, 0); end loop; end $$`);
   await organizer.goto("/organizer/finale");
   await organizer.getByLabel("Winner").selectOption({ label: "Lani K." });
   await organizer.getByLabel(/I checked/).check();

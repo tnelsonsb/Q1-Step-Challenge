@@ -29,7 +29,7 @@ psql postgresql://postgres:postgres@127.0.0.1:54322/postgres
 | --- | --- | --- |
 | `npm run lint`, `npm run typecheck`, `npm run build` | Static checks and production build | Node |
 | `npm test` | Number input, dates, CSV | Node |
-| `npm run test:db` | Scoring, calendar, deadlines, publishing, prizes, access rules | Local database |
+| `npm run test:db` | Scoring, calendar, deadlines, publishing, prizes, access rules, and that installing leaves other tools untouched | Local database |
 | `npm run test:e2e` | Sign-in through finale at phone width, with accessibility checks | Local database and a build |
 
 Database tests run in a transaction that is rolled back. **Browser tests erase the local challenge data** and freeze the challenge clock while they run. Both refuse any database that is not on this machine. If a browser run is killed partway, run `npm run db:reset` to restore the clock. On a new machine, run `npx playwright install chromium` once.
@@ -38,24 +38,30 @@ After changing a migration, run `npm run db:reset && npm run db:types`. `db:type
 
 ## Hosted setup
 
-### 1. Create a dedicated Supabase project
+### 1. Install the database
 
-Create a project used only for this challenge, then link it and apply the schema with the calendar:
+Everything lives in two schemas, `trail` and `trail_private`, so the app can share a Supabase project with other tools or have one to itself. It is set up to share the **Expense Tracker** project.
 
-```sh
-npx supabase login
-npx supabase link --project-ref YOUR_PROJECT_REF
-npx supabase db push --include-seed --dry-run   # review
-npx supabase db push --include-seed
-```
+Install first, then expose, in this order. Exposing a schema that does not exist stops the API for the whole project.
 
-The seed never overwrites existing rows, so running it again keeps organizer edits. Do not run `supabase config push`: `supabase/config.jsonc` holds local addresses.
+1. In the SQL editor, run each file in `supabase/migrations` in name order, then `supabase/seed.sql`. Every migration records itself in `trail_private.schema_migrations` and fails harmlessly if run twice. The seed never overwrites organizer edits.
+2. Under the project's Data API settings, add `trail` to the exposed schemas. Leave the others as they are, and never add `trail_private`.
+
+**In a shared project, do not run `supabase db push`, `supabase db reset --linked` or `supabase config push` from this repo.** A reset erases every tool in the project, and a push mixes this app into the other tools' migration history. Run new migration files in the SQL editor instead.
+
+Two things to keep in mind while sharing:
+
+- Staff accounts count as `authenticated` for the whole project. Never grant another tool's tables or functions to `anon`, `authenticated` or `PUBLIC` without row level security that keeps staff out.
+- The Free plan has no automatic backups. After each Wednesday publish, save a copy: `pg_dump "$DATABASE_URL" -n trail -n trail_private -n auth -Fc -f trail-backup.dump`. It contains staff emails, so store it privately.
+
+To move to a dedicated project later, run the same two steps there, before staff sign up if possible. Accounts and reports would otherwise need to be moved too.
 
 ### 2. Configure email sign-in
 
 In the Supabase dashboard, under Authentication:
 
 - **URL configuration.** Set the Site URL to your production address, such as `https://trail.example.com`. Add `https://trail.example.com/auth/callback` as a redirect URL.
+- **If the project is shared,** these settings apply to every tool in it that uses Supabase sign-in.
 - **Email provider.** Keep email enabled, with email confirmation on. Allow new signups. The staff code controls who can join.
 - **Custom SMTP.** Connect your own sender. Supabase's built-in email is for testing and is tightly limited.
 - **Templates.** Paste `supabase/templates/sign-in.html` into both the *Confirm signup* and *Magic link* templates. It sends a code and a link. With the stock templates only the link works, and it must be opened in the browser that asked for it.
@@ -70,8 +76,8 @@ Deploy to any Next.js host with the two variables from `.env.example`: the proje
 The organizer first signs in on the site once, which verifies their email. Then run this in the Supabase SQL editor:
 
 ```sql
-select private.set_signup_code('choose-a-code');       -- 8 to 64 characters
-select private.grant_organizer('person@example.com');  -- private.revoke_organizer() removes access
+select trail_private.set_signup_code('choose-a-code');       -- 8 to 64 characters
+select trail_private.grant_organizer('person@example.com');  -- trail_private.revoke_organizer() removes access
 ```
 
 After that, organizers can change the code under Organizer > Settings. Organizers who also want to compete use **Join as a participant too**.
@@ -81,7 +87,7 @@ After that, organizers can change the code under Organizer > Settings. Organizer
 The default is Monday, January 4, 2027. To start January 11 instead, use Organizer > Settings, or:
 
 ```sql
-update public.challenge_config set launch_date = '2027-01-11';
+update trail.challenge_config set launch_date = '2027-01-11';
 ```
 
 Stops keep their dates, so January 11 starts at Kāʻanapali. Both options end March 28 with eight prizes. Settings locks the date after the first report.
@@ -100,7 +106,7 @@ Stops keep their dates, so January 11 starts at Kāʻanapali. Both options end M
 
 - **Rules live in Postgres.** `supabase/migrations` holds scoring, Hawaiʻi-time deadlines, publishing and prize pools. The app displays what the database returns.
 - **Standings are a snapshot.** Publishing copies reviewed scores into `published_results`. Weekly and season views, entries and prize pools read only from there.
-- **Access.** Signed-in users can only read tables, limited by row level security. All writes go through functions that take identity from the session and check the role. Organizer roles are in the `private` schema, which the API does not expose.
-- **Advisor warnings.** Supabase's security advisor may flag the `SECURITY DEFINER` functions in `public`. That is intentional: each checks its caller, and `tests/db/access.test.ts` covers them.
+- **Access.** Signed-in users can only read tables, limited by row level security. All writes go through functions that take identity from the session and check the role. Organizer roles are in the `trail_private` schema, which the API does not expose.
+- **Advisor warnings.** Supabase's security advisor may flag the `SECURITY DEFINER` functions in `trail`. That is intentional: each checks its caller, and `tests/db/access.test.ts` covers them.
 
 Assumptions worth knowing: one winner per weekly prize, ties rank 1, 1, 3, display names are unique, weekly entries are capped at 1,000,000 steps and 10,080 minutes per activity to catch typing mistakes, and corrections open only after the reporting deadline.

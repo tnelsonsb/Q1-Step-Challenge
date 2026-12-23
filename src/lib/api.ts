@@ -6,7 +6,7 @@ import type { Database } from "./database.types";
 import { createClient } from "./supabase/server";
 import type { Me } from "./types";
 
-type Functions = Database["public"]["Functions"];
+type Functions = Database["trail"]["Functions"];
 
 /** A message from the database that is written for the person using the site. */
 export class RuleError extends Error {}

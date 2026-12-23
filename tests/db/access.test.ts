@@ -13,15 +13,15 @@ describe("data isolation", () => {
       select c.relname, c.relrowsecurity as rls,
         has_table_privilege('anon', c.oid, 'select,insert,update,delete') as anon_any,
         has_table_privilege('authenticated', c.oid, 'insert,update,delete,truncate') as user_write
-      from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','v','m','p') order by 1`);
+      from pg_class c where c.relnamespace = 'trail'::regnamespace and c.relkind in ('r','v','m','p') order by 1`);
     expect(rows).toEqual([...TABLES].sort().map((relname) => ({ relname, rls: true, anon_any: false, user_write: false })));
   });
 
   it("gives signed-out users no table and no function", async () => {
-    for (const t of TABLES) await expect(w.as(null, `select * from public.${t}`)).rejects.toThrow(/permission denied/);
+    for (const t of TABLES) await expect(w.as(null, `select * from trail.${t}`)).rejects.toThrow(/permission denied/);
     const { rows } = await w.db.query(`
       select p.oid::regprocedure::text as fn from pg_proc p
-      where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')`);
+      where p.pronamespace in ('trail'::regnamespace, 'trail_private'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')`);
     expect(rows).toEqual([]);
     await expect(w.rpc(null, "season_standings")).rejects.toThrow(/permission denied/);
   });
@@ -32,25 +32,25 @@ describe("data isolation", () => {
     await w.report(lani, JAN4, 50000);
     await w.publish(JAN4);
     for (const t of ["weekly_reports", "participants", "published_results"]) {
-      expect((await w.as(kai, `select user_id from public.${t}`)).map((r) => r.user_id)).toEqual([kai]);
+      expect((await w.as(kai, `select user_id from trail.${t}`)).map((r) => r.user_id)).toEqual([kai]);
     }
-    for (const t of ["audit_log", "awards", "week_publications"]) expect(await w.as(kai, `select * from public.${t}`)).toEqual([]);
-    expect(await w.as(w.organizer, "select * from public.weekly_reports")).toHaveLength(2);
+    for (const t of ["audit_log", "awards", "week_publications"]) expect(await w.as(kai, `select * from trail.${t}`)).toEqual([]);
+    expect(await w.as(w.organizer, "select * from trail.weekly_reports")).toHaveLength(2);
   });
 
   it("rejects direct writes and private-schema reads", async () => {
     const kai = await w.join("Kai");
     await w.report(kai, JAN4, 40000);
     for (const sql of [
-      "update public.weekly_reports set tracked_steps = 999999",
-      "insert into public.published_results values ('2027-01-04', gen_random_uuid(), gen_random_uuid(), 1, 1)",
-      "update public.participants set enrolled_at = '2026-01-01'",
-      "update public.challenge_config set launch_date = '2027-01-11'",
-      "insert into private.organizers (user_id) values (auth.uid())",
-      "select * from private.signup_code",
-      "select * from private.active_weeks",
-      "select private.grant_organizer('x')",
-      "select private.set_signup_code('mine-now-123')",
+      "update trail.weekly_reports set tracked_steps = 999999",
+      "insert into trail.published_results values ('2027-01-04', gen_random_uuid(), gen_random_uuid(), 1, 1)",
+      "update trail.participants set enrolled_at = '2026-01-01'",
+      "update trail.challenge_config set launch_date = '2027-01-11'",
+      "insert into trail_private.organizers (user_id) values (auth.uid())",
+      "select * from trail_private.signup_code",
+      "select * from trail_private.active_weeks",
+      "select trail_private.grant_organizer('x')",
+      "select trail_private.set_signup_code('mine-now-123')",
     ]) await expect(w.as(kai, sql), sql).rejects.toThrow(/permission denied/);
   });
 
@@ -69,7 +69,7 @@ describe("data isolation", () => {
     for (const [fn, ...args] of [["get_home"], ["get_progress"], ["season_standings"], ["weekly_standings", JAN4], ["published_weeks"], ["submit_report", JAN4, 1, 0, 0]] as const) {
       await expect(w.rpc(outsider, fn, ...args), fn).rejects.toThrow(/Join the challenge first/);
     }
-    for (const t of TABLES) expect(await w.as(outsider, `select * from public.${t}`)).toEqual([]);
+    for (const t of TABLES) expect(await w.as(outsider, `select * from trail.${t}`)).toEqual([]);
   });
 
   it("requires the organizer role for every organizer action", async () => {
@@ -78,12 +78,12 @@ describe("data isolation", () => {
     await w.db.query(`update auth.users set raw_user_meta_data = '{"role":"organizer","is_organizer":true}' where id = $1`, [kai]);
     const { rows } = await w.db.query(`
       select p.proname, p.pronargs, array(select format_type(t, null) from unnest(p.proargtypes) t) as types
-      from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like 'org\\_%' or p.proname = 'publish_week')`);
+      from pg_proc p where p.pronamespace = 'trail'::regnamespace and (p.proname like 'org\\_%' or p.proname = 'publish_week')`);
     expect(rows.length).toBe(11);
     // A plausible reason lets argument validation pass so the role check is what refuses.
     for (const { proname, types } of rows) {
       const args = types.map((t: string) => (t === "text" ? "'long enough reason'" : "null")).map((v: string, i: number) => `${v}::${types[i]}`);
-      await expect(w.as(kai, `select public.${proname}(${args.join(", ")})`), proname).rejects.toThrow(/Organizer access is required/);
+      await expect(w.as(kai, `select trail.${proname}(${args.join(", ")})`), proname).rejects.toThrow(/Organizer access is required/);
     }
   });
 });

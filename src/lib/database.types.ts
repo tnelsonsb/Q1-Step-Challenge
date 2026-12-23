@@ -7,7 +7,7 @@ export type Json =
   | Json[];
 
 export type Database = {
-  public: {
+  trail: {
     Tables: {
       audit_log: {
         Row: {
@@ -52,12 +52,12 @@ export type Database = {
           note: string | null;
           pool: NonNullable<Json>;
           prize_awarded: string;
-          prize_type: Database["public"]["Enums"]["prize_type"] | null;
+          prize_type: Database["trail"]["Enums"]["prize_type"] | null;
           recorded_at: string;
           recorded_by: string;
           reference_value_usd: number | null;
-          slot: Database["public"]["Enums"]["award_slot"];
-          status: Database["public"]["Enums"]["award_status"];
+          slot: Database["trail"]["Enums"]["award_slot"];
+          status: Database["trail"]["Enums"]["award_status"];
           void_reason: string | null;
           voided_at: string | null;
           voided_by: string | null;
@@ -71,12 +71,12 @@ export type Database = {
           note?: string | null;
           pool: NonNullable<Json>;
           prize_awarded: string;
-          prize_type?: Database["public"]["Enums"]["prize_type"] | null;
+          prize_type?: Database["trail"]["Enums"]["prize_type"] | null;
           recorded_at: string;
           recorded_by: string;
           reference_value_usd?: number | null;
-          slot: Database["public"]["Enums"]["award_slot"];
-          status?: Database["public"]["Enums"]["award_status"];
+          slot: Database["trail"]["Enums"]["award_slot"];
+          status?: Database["trail"]["Enums"]["award_status"];
           void_reason?: string | null;
           voided_at?: string | null;
           voided_by?: string | null;
@@ -89,12 +89,12 @@ export type Database = {
           note?: string | null;
           pool?: NonNullable<Json>;
           prize_awarded?: string;
-          prize_type?: Database["public"]["Enums"]["prize_type"] | null;
+          prize_type?: Database["trail"]["Enums"]["prize_type"] | null;
           recorded_at?: string;
           recorded_by?: string;
           reference_value_usd?: number | null;
-          slot?: Database["public"]["Enums"]["award_slot"];
-          status?: Database["public"]["Enums"]["award_status"];
+          slot?: Database["trail"]["Enums"]["award_slot"];
+          status?: Database["trail"]["Enums"]["award_status"];
           void_reason?: string | null;
           voided_at?: string | null;
           voided_by?: string | null;
@@ -213,7 +213,7 @@ export type Database = {
       trail_weeks: {
         Row: {
           prize_name: string | null;
-          prize_type: Database["public"]["Enums"]["prize_type"] | null;
+          prize_type: Database["trail"]["Enums"]["prize_type"] | null;
           prompt: string;
           stop_name: string;
           updated_at: string;
@@ -222,7 +222,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           prize_name?: string | null;
-          prize_type?: Database["public"]["Enums"]["prize_type"] | null;
+          prize_type?: Database["trail"]["Enums"]["prize_type"] | null;
           prompt: string;
           stop_name: string;
           updated_at?: string;
@@ -230,7 +230,7 @@ export type Database = {
         };
         Update: {
           prize_name?: string | null;
-          prize_type?: Database["public"]["Enums"]["prize_type"] | null;
+          prize_type?: Database["trail"]["Enums"]["prize_type"] | null;
           prompt?: string;
           stop_name?: string;
           updated_at?: string;
@@ -277,7 +277,7 @@ export type Database = {
           credited_steps: number;
           id: string;
           original: Json | null;
-          status: Database["public"]["Enums"]["report_status"];
+          status: Database["trail"]["Enums"]["report_status"];
           submitted_at: string;
           swim_minutes: number;
           tracked_steps: number;
@@ -291,7 +291,7 @@ export type Database = {
           credited_steps?: never;
           id?: string;
           original?: Json | null;
-          status?: Database["public"]["Enums"]["report_status"];
+          status?: Database["trail"]["Enums"]["report_status"];
           submitted_at?: string;
           swim_minutes?: number;
           tracked_steps: number;
@@ -304,7 +304,7 @@ export type Database = {
           credited_steps?: never;
           id?: string;
           original?: Json | null;
-          status?: Database["public"]["Enums"]["report_status"];
+          status?: Database["trail"]["Enums"]["report_status"];
           submitted_at?: string;
           swim_minutes?: number;
           tracked_steps?: number;
@@ -357,7 +357,7 @@ export type Database = {
         Args: {
           p_note?: string;
           p_prize_awarded: string;
-          p_slot: Database["public"]["Enums"]["award_slot"];
+          p_slot: Database["trail"]["Enums"]["award_slot"];
           p_verified: boolean;
           p_week_start?: string;
           p_winner_id: string;
@@ -372,7 +372,7 @@ export type Database = {
         Args: {
           p_reason: string;
           p_report_id: string;
-          p_status: Database["public"]["Enums"]["report_status"];
+          p_status: Database["trail"]["Enums"]["report_status"];
         };
         Returns: undefined;
       };
@@ -380,7 +380,7 @@ export type Database = {
       org_update_trail_week: {
         Args: {
           p_prize_name?: string;
-          p_prize_type?: Database["public"]["Enums"]["prize_type"];
+          p_prize_type?: Database["trail"]["Enums"]["prize_type"];
           p_prompt: string;
           p_stop_name: string;
           p_week_start: string;
@@ -431,10 +431,7 @@ export type Database = {
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<
-  keyof Database,
-  "public"
->];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "trail">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
@@ -550,7 +547,7 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
-  public: {
+  trail: {
     Enums: {
       award_slot: ["weekly", "trilogy_top", "trilogy_drawing"],
       award_status: ["verified", "voided"],

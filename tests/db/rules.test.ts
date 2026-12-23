@@ -148,7 +148,7 @@ describe("publishing", () => {
     const kai = await w.join("Kai");
     await w.report(kai, JAN4, 20000);
     await w.report(kai, JAN4, 61000);
-    expect(await w.as(kai, "select tracked_steps from public.weekly_reports")).toEqual([{ tracked_steps: 61000 }]);
+    expect(await w.as(kai, "select tracked_steps from trail.weekly_reports")).toEqual([{ tracked_steps: 61000 }]);
 
     let progress = await w.rpc(kai, "get_progress");
     expect(progress.weeks.at(-1)).toMatchObject({ state: "pending", published: null, report: { credited_steps: 61000 } });
@@ -169,7 +169,7 @@ describe("publishing", () => {
     await expect(w.rpc(w.organizer, "publish_week", JAN4, 0, null)).rejects.toThrow(/once reporting closes/);
     expect(await w.publish(JAN4)).toEqual({ changed: true, revision: 1, results: 1 });
     expect(await w.publish(JAN4)).toEqual({ changed: false, revision: 1 });
-    const { rows } = await w.db.query("select count(*)::int as n from public.published_results");
+    const { rows } = await w.db.query("select count(*)::int as n from trail.published_results");
     expect(rows[0].n).toBe(1);
     expect(await w.rpc(kai, "get_progress")).toMatchObject({ season: { finale_entries: 1 } });
   });
@@ -198,7 +198,7 @@ describe("publishing", () => {
     expect(week.pool).toHaveLength(2); // pool as it was when drawn
     expect(week.audit.map((a: { action: string }) => a.action)).toEqual(["week_republished", "report_corrected", "award_recorded", "week_published"]);
     expect(week.audit[1]).toMatchObject({ participant: "Kai", reason: "Tracker shows 30,000", before: { credited_steps: 50000 }, after: { credited_steps: 30000 } });
-    await expect(w.db.query("delete from public.audit_log")).rejects.toThrow(/append-only/);
+    await expect(w.db.query("delete from trail.audit_log")).rejects.toThrow(/append-only/);
   });
 
   it("drops excluded reports at the next publish and can restore them", async () => {

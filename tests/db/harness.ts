@@ -21,13 +21,13 @@ export class World {
     await db.connect();
     await db.query("begin");
     const w = new World(db);
-    await db.query("truncate public.published_results, public.week_publications, public.awards, public.weekly_reports, private.signup_failures");
-    await db.query("delete from public.participants");
-    await db.query("delete from private.organizers");
-    await db.query("update public.challenge_config set launch_date = '2027-01-04'");
-    await db.query("select private.set_signup_code('ALOHA-TEST-27')");
+    await db.query("truncate trail.published_results, trail.week_publications, trail.awards, trail.weekly_reports, trail_private.signup_failures");
+    await db.query("delete from trail.participants");
+    await db.query("delete from trail_private.organizers");
+    await db.query("update trail.challenge_config set launch_date = '2027-01-04'");
+    await db.query("select trail_private.set_signup_code('ALOHA-TEST-27')");
     w.organizer = await w.account("organizer");
-    await db.query("insert into private.organizers (user_id) values ($1)", [w.organizer]);
+    await db.query("insert into trail_private.organizers (user_id) values ($1)", [w.organizer]);
     await w.at("2027-01-05T09:00");
     return w;
   }
@@ -41,13 +41,13 @@ export class World {
   async at(hawaii: string) {
     const stamp = new Date(`${hawaii}${hawaii.length === 16 ? ":00" : ""}-10:00`).toISOString();
     await this.db.query(
-      `create or replace function private.challenge_now() returns timestamptz language sql volatile
+      `create or replace function trail_private.challenge_now() returns timestamptz language sql volatile
        set search_path = '' as $$ select '${stamp}'::timestamptz $$`,
     );
   }
 
   async launch(date: string) {
-    await this.db.query("update public.challenge_config set launch_date = $1", [date]);
+    await this.db.query("update trail.challenge_config set launch_date = $1", [date]);
   }
 
   async account(name: string, verified = true) {
@@ -80,7 +80,7 @@ export class World {
 
   async rpc(user: string | null, fn: string, ...args: unknown[]): Promise<Json> {
     const marks = args.map((_, i) => `$${i + 1}`).join(", ");
-    return (await this.as(user, `select public.${fn}(${marks}) as result`, args))[0].result;
+    return (await this.as(user, `select trail.${fn}(${marks}) as result`, args))[0].result;
   }
 
   /** A fictional participant who joined through the real enrollment function. */
@@ -104,7 +104,7 @@ export class World {
   }
 
   async reportId(user: string, week: string): Promise<string> {
-    const { rows } = await this.db.query("select id from public.weekly_reports where user_id = $1 and week_start = $2", [user, week]);
+    const { rows } = await this.db.query("select id from trail.weekly_reports where user_id = $1 and week_start = $2", [user, week]);
     return rows[0].id;
   }
 

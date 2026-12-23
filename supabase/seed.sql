@@ -1,8 +1,8 @@
 -- Calendar and prize schedule. Safe to run more than once: existing rows, including
 -- anything organizers have edited, are left alone.
-insert into public.challenge_config (launch_date) values ('2027-01-04') on conflict do nothing;
+insert into trail.challenge_config (launch_date) values ('2027-01-04') on conflict do nothing;
 
-insert into public.trail_weeks (week_start, stop_name, prompt, prize_name, prize_type) values
+insert into trail.trail_weeks (week_start, stop_name, prompt, prize_name, prize_type) values
   ('2027-01-04', 'Wailea Coastal Start', 'Pick a route you can come back to throughout the challenge.', null, null),
   ('2027-01-11', 'Kāʻanapali Shoreline', 'Pick a favorite stretch for a walk this week.', 'Honolulu Coffee Company free drink coupon', 'coffee'),
   ('2027-01-18', 'Pāʻia North Shore', 'Fit in a short walk before or after your shift or use a route near home.', null, null),
