@@ -148,17 +148,20 @@ export type Database = {
         Row: {
           display_name: string;
           enrolled_at: string;
+          removed_at: string | null;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           display_name: string;
           enrolled_at?: string;
+          removed_at?: string | null;
           user_id: string;
         };
         Update: {
           display_name?: string;
           enrolled_at?: string;
+          removed_at?: string | null;
           user_id?: string;
         };
         Relationships: [];
@@ -334,6 +337,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      change_pin: { Args: { p_current: string; p_new: string }; Returns: Json };
       enroll: {
         Args: { p_code: string; p_display_name: string };
         Returns: Json;
@@ -353,6 +357,7 @@ export type Database = {
       };
       org_finale: { Args: Record<PropertyKey, never>; Returns: Json };
       org_overview: { Args: Record<PropertyKey, never>; Returns: Json };
+      org_people: { Args: Record<PropertyKey, never>; Returns: Json };
       org_record_award: {
         Args: {
           p_note?: string;
@@ -364,6 +369,16 @@ export type Database = {
         };
         Returns: string;
       };
+      org_remove_person: {
+        Args: { p_reason: string; p_user_id: string };
+        Returns: Json;
+      };
+      org_rename_person: {
+        Args: { p_display_name: string; p_user_id: string };
+        Returns: undefined;
+      };
+      org_reset_pin: { Args: { p_user_id: string }; Returns: string };
+      org_restore_person: { Args: { p_user_id: string }; Returns: undefined };
       org_set_launch_date: {
         Args: { p_launch_date: string };
         Returns: undefined;

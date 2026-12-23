@@ -96,3 +96,31 @@ export async function updateTrailWeek(_: ActionState, data: FormData): Promise<A
     return { message: "Trail stop saved." };
   });
 }
+
+export async function resetPin(_: ActionState, data: FormData): Promise<ActionState> {
+  return change(async () => {
+    const pin = await call<string>("org_reset_pin", { p_user_id: text(data, "person") });
+    return { message: `New PIN: ${pin}. Give it to them now, because it will not be shown again.` };
+  });
+}
+
+export async function renamePerson(_: ActionState, data: FormData): Promise<ActionState> {
+  return change(async () => {
+    await call("org_rename_person", { p_user_id: text(data, "person"), p_display_name: text(data, "display_name") });
+    return { message: "Display name updated." };
+  });
+}
+
+export async function removePerson(_: ActionState, data: FormData): Promise<ActionState> {
+  return change(async () => {
+    await call("org_remove_person", { p_user_id: text(data, "person"), p_reason: text(data, "reason") });
+    return { message: "Removed." };
+  });
+}
+
+export async function restorePerson(_: ActionState, data: FormData): Promise<ActionState> {
+  return change(async () => {
+    await call("org_restore_person", { p_user_id: text(data, "person") });
+    return { message: "Access restored." };
+  });
+}

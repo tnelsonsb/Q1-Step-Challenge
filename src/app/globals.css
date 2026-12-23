@@ -29,7 +29,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 h1:focus { outline: none; }
 b { font-weight: 750; }
 a { color: var(--ocean); text-underline-offset: 0.18em; }
-a:hover { color: var(--lagoon); }
+a:hover { color: var(--ocean-deep); }
 :focus-visible { outline: 3px solid var(--lagoon); outline-offset: 2px; border-radius: 4px; }
 fieldset { border: 0; padding: 0; }
 
@@ -117,10 +117,11 @@ fieldset { border: 0; padding: 0; }
 
 .field { display: grid; gap: 0.3rem; }
 .field label { font-weight: 700; }
-input:not([type="checkbox"], [type="radio"]), select { width: 100%; min-height: 3rem; padding: 0.55rem 0.8rem; font: inherit; color: inherit; background: #fff; border: 1.5px solid #7f929b; border-radius: 8px; }
+input:not([type="checkbox"], [type="radio"]), select, textarea { width: 100%; min-height: 3rem; padding: 0.55rem 0.8rem; font: inherit; color: inherit; background: #fff; border: 1.5px solid #7f929b; border-radius: 8px; }
 input:focus-visible, select:focus-visible { outline-offset: 0; border-radius: 8px; }
 input[aria-invalid="true"] { border-color: var(--red); }
 input.big { font-size: 1.375rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.address { overflow-wrap: anywhere; }
 input.code { font-size: 1.5rem; letter-spacing: 0.2em; font-variant-numeric: tabular-nums; }
 .field-error { color: var(--red); font-weight: 650; font-size: 0.9375rem; }
 .check { display: flex; gap: 0.7rem; align-items: center; min-height: 2.75rem; }

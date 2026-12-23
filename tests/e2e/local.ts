@@ -17,19 +17,6 @@ export async function clock(hawaii: string | null) {
   await sql(`create or replace function trail_private.challenge_now() returns timestamptz language sql volatile set search_path = '' as $$ ${body} $$`);
 }
 
-/** The newest email to an address, from the local Mailpit inbox. */
-export async function email(to: string): Promise<{ code: string; link: string }> {
-  for (let i = 0; i < 40; i++) {
-    const list = await fetch(`http://127.0.0.1:54324/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`).then((r) => r.json());
-    if (list.messages?.length) {
-      const { HTML } = await fetch(`http://127.0.0.1:54324/api/v1/message/${list.messages[0].ID}`).then((r) => r.json());
-      return { code: HTML.match(/>(\d{6})</)[1], link: HTML.match(/href="([^"]+)"/)[1].replaceAll("&amp;", "&") };
-    }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  throw new Error(`No email arrived for ${to}`);
-}
-
 /** A fictional enrolled participant with reports, created directly in the database. */
 export async function participant(name: string, enrolled: string, reports: Record<string, [number, number, number]>) {
   const [{ id }] = await sql<{ id: string }>(

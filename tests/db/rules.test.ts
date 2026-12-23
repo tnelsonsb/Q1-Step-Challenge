@@ -128,9 +128,9 @@ describe("reporting window and signup", () => {
     await expect(w.rpc(lani, "submit_report", "2027-03-22", 1, 0, 0)).resolves.toBeTruthy();
   });
 
-  it("requires a verified email and the right code, and limits guesses", async () => {
+  it("requires an active account and the right code, and limits guesses", async () => {
     const unverified = await w.account("Nope", false);
-    await expect(w.rpc(unverified, "enroll", "Nope", "ALOHA-TEST-27")).rejects.toThrow(/Verify your email/);
+    await expect(w.rpc(unverified, "enroll", "Nope", "ALOHA-TEST-27")).rejects.toThrow(/not active/);
     const guesser = await w.account("Guess");
     for (let i = 0; i < 8; i++) {
       expect(await w.rpc(guesser, "enroll", "Guess", `wrong-${i}`)).toMatchObject({ ok: false });

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { clock, email, participant, sql } from "./local";
+import { clock, participant, sql } from "./local";
 
 test.describe.configure({ mode: "serial" });
 
@@ -31,13 +31,12 @@ async function inspect(page: Page, name: string) {
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`), `${name} accessibility`).toEqual([]);
 }
 
-async function requestCode(page: Page, address: string) {
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/login$/);
+async function signIn(page: Page, address: string, secret: string, organizer = false) {
+  await page.goto("/login");
+  if (organizer) await page.getByRole("button", { name: "Organizer? Use a password" }).click();
   await page.getByLabel("Email").fill(address);
-  await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect(page.getByLabel("Sign-in code")).toBeFocused();
-  return email(address);
+  await page.getByLabel(organizer ? "Password" : "PIN", { exact: true }).fill(secret);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
 async function accessToken(page: Page) {
@@ -63,23 +62,26 @@ test("signed-out visitors reach only the sign-in page", async ({ page }) => {
   expect((await api("rpc/season_standings", undefined, {})).status).toBe(401);
 });
 
-test("a participant signs in with an emailed code and joins with the staff code", async () => {
+test("a participant joins with an email, a PIN and the staff code", async () => {
   await clock("2027-01-08T12:00"); // Friday of the first week
   await sql("select trail_private.set_signup_code('ALOHA-2027')");
-  const { code } = await requestCode(kai, "kai@example.test");
-  await kai.getByLabel("Sign-in code").fill("000000");
-  await kai.getByRole("button", { name: "Sign in" }).click();
-  await expect(kai.getByRole("alert").first()).toContainText("wrong or has expired");
-  await kai.getByLabel("Sign-in code").fill(code);
-  await kai.getByRole("button", { name: "Sign in" }).click();
-
-  await expect(kai).toHaveURL(/\/join$/);
+  await kai.goto("/login");
+  await kai.getByRole("link", { name: "Join the challenge" }).click();
+  await expect(kai.getByRole("heading", { name: "Join the challenge" })).toBeVisible();
+  await inspect(kai, "join");
+  await kai.getByLabel("Email").fill("kai@example.test");
+  await kai.getByLabel("Choose a 6-digit PIN").fill("123456");
   await kai.getByLabel("Display name").fill("Kai Nāone");
   await kai.getByLabel("Staff signup code").fill("not-the-code");
   await kai.getByRole("button", { name: "Join the trail" }).click();
+  await expect(kai.getByText("Choose 6 digits that are not all the same")).toBeVisible();
+  await kai.getByLabel("Choose a 6-digit PIN").fill("482913");
+  await kai.getByRole("button", { name: "Join the trail" }).click();
+  // The account exists now, so only the code needs another try.
   await expect(kai.getByText("That signup code does not match")).toBeVisible();
+  await expect(kai.getByLabel("Choose a 6-digit PIN")).toHaveCount(0);
   await expect(kai.getByLabel("Display name")).toHaveValue("Kai Nāone");
-  await inspect(kai, "join");
+  await inspect(kai, "join-retry");
   await kai.getByLabel("Staff signup code").fill("aloha-2027");
   await kai.getByRole("button", { name: "Join the trail" }).click();
 
@@ -87,6 +89,34 @@ test("a participant signs in with an emailed code and joins with the staff code"
   await expect(kai.getByText("Tuesday, January 12, 11:59 p.m. Hawaiʻi time")).toBeVisible();
   await kai.goto("/report");
   await expect(kai.getByRole("heading", { name: "Reporting is not open yet" })).toBeVisible();
+});
+
+test("signs in again with the PIN, changes it, and an email joins only once", async ({ page }) => {
+  await signIn(page, "kai@example.test", "111222");
+  await expect(page.getByText("That email and PIN do not match")).toBeVisible();
+  await signIn(page, "kai@example.test", "482913");
+  await expect(page.getByRole("heading", { name: "Wailea Coastal Start" })).toBeVisible();
+  await page.goto("/progress");
+  await page.getByText("Change PIN").click();
+  await page.getByLabel("Current PIN").fill("000001");
+  await page.getByLabel("New 6-digit PIN").fill("739164");
+  await page.getByRole("button", { name: "Save PIN" }).click();
+  await expect(page.getByText("Your current PIN does not match.")).toBeVisible();
+  await page.getByLabel("Current PIN").fill("482913");
+  await page.getByRole("button", { name: "Save PIN" }).click();
+  await expect(page.getByText("PIN changed.")).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.goto("/join");
+  await page.getByLabel("Email").fill("Kai@example.test");
+  await page.getByLabel("Choose a 6-digit PIN").fill("590217");
+  await page.getByLabel("Display name").fill("Not Kai");
+  await page.getByLabel("Staff signup code").fill("aloha-2027");
+  await page.getByRole("button", { name: "Join the trail" }).click();
+  await expect(page.getByText("That email already has an account")).toBeVisible();
+  await signIn(page, "kai@example.test", "739164");
+  await expect(page).toHaveURL("http://127.0.0.1:3000/");
 });
 
 test("reports a week, sees the score at once and can edit until the cutoff", async () => {
@@ -132,7 +162,7 @@ test("reports a week, sees the score at once and can edit until the cutoff", asy
 test("participants cannot reach organizer tools or other people's reports", async () => {
   await participant("Lani K.", "2027-01-05T20:00:00Z", { "2027-01-04": [90000, 0, 0], "2027-01-11": [36000, 0, 0] });
   await participant("Noa", "2027-01-05T20:00:00Z", { "2027-01-04": [47000, 0, 0], "2027-01-11": [20000, 0, 0] });
-  for (const path of ["/organizer", "/organizer/weeks/2027-01-04", "/organizer/finale", "/organizer/settings"]) {
+  for (const path of ["/organizer", "/organizer/weeks/2027-01-04", "/organizer/finale", "/organizer/people", "/organizer/settings"]) {
     await kai.goto(path);
     await expect(kai, path).toHaveURL("http://127.0.0.1:3000/");
   }
@@ -146,14 +176,23 @@ test("participants cannot reach organizer tools or other people's reports", asyn
   })).status).toBe(403);
 });
 
-test("an organizer signs in by email link, corrects a report and publishes", async () => {
+test("an organizer signs in with a generated password, corrects a report and publishes", async () => {
   await clock("2027-01-13T09:00"); // Wednesday
-  const { link } = await requestCode(organizer, "malia@example.test");
-  await organizer.goto(link);
-  await organizer.getByRole("button", { name: "Sign in" }).click();
-  await expect(organizer).toHaveURL(/\/join$/);
-  await sql("select trail_private.grant_organizer('malia@example.test')");
-  await organizer.goto("/");
+  // Someone holds the address with a PIN first. Granting access locks them out at once.
+  await organizer.goto("/join");
+  await organizer.getByLabel("Email").fill("malia@example.test");
+  await organizer.getByLabel("Choose a 6-digit PIN").fill("204060");
+  await organizer.getByLabel("Display name").fill("Malia");
+  await organizer.getByLabel("Staff signup code").fill("wrong-code");
+  await organizer.getByRole("button", { name: "Join the trail" }).click();
+  await expect(organizer.getByText("That signup code does not match")).toBeVisible();
+  const stale = await accessToken(organizer);
+  const [{ reply }] = await sql<{ reply: string }>("select trail_private.grant_organizer('malia@example.test') as reply");
+  expect((await api("rpc/org_people", stale, {})).status).toBe(403);
+  await organizer.context().clearCookies();
+  await signIn(organizer, "malia@example.test", "204060");
+  await expect(organizer.getByText("do not match")).toBeVisible();
+  await signIn(organizer, "malia@example.test", reply.split("Password: ")[1], true);
   await expect(organizer).toHaveURL(/\/organizer$/);
   await expect(organizer.getByText("Ready to review")).toHaveCount(1);
   await inspect(organizer, "organizer");
@@ -168,6 +207,36 @@ test("an organizer signs in by email link, corrects a report and publishes", asy
   await inspect(organizer, "organizer-week");
   await organizer.getByRole("button", { name: "Publish 3 results" }).click();
   await expect(organizer.getByText("The standings match the reviewed reports.")).toBeVisible();
+});
+
+test("an organizer looks after people", async ({ page }) => {
+  await sql(`insert into auth.users (id, aud, role, email, email_confirmed_at) values (gen_random_uuid(), 'authenticated', 'authenticated', 'typo@example.test', now())`);
+  await organizer.getByRole("link", { name: "People" }).click();
+  await expect(organizer.getByText("3 people in the challenge.")).toBeVisible();
+  await expect(organizer.getByLabel("All participant emails")).toHaveValue("kai@example.test, lanik@example.test, noa@example.test");
+  await inspect(organizer, "organizer-people");
+
+  await organizer.getByLabel("Find by name or email").fill("kai");
+  await organizer.getByRole("button", { name: "Search" }).click();
+  await expect(organizer.getByRole("heading", { level: 2, name: /Lani K/ })).toHaveCount(0);
+  await organizer.getByText("Reset PIN").click();
+  await organizer.getByRole("button", { name: "Create a new PIN" }).click();
+  const pin = (await organizer.getByText(/New PIN: \d{6}/).textContent())!.match(/\d{6}/)![0];
+  await signIn(page, "kai@example.test", "739164");
+  await expect(page.getByText("do not match")).toBeVisible();
+  await signIn(page, "kai@example.test", pin);
+  await expect(page).toHaveURL("http://127.0.0.1:3000/");
+  await kai.context().clearCookies();
+  await signIn(kai, "kai@example.test", pin);
+  await expect(kai).toHaveURL("http://127.0.0.1:3000/");
+
+  await organizer.goto("/organizer/people");
+  await organizer.getByText("Accounts that have not joined (1)").click();
+  const typo = organizer.getByRole("listitem").filter({ hasText: "typo@example.test" });
+  await typo.getByText("Remove", { exact: true }).click();
+  await typo.getByLabel("Reason").fill("Mistyped address");
+  await typo.getByRole("button", { name: "Delete account" }).click();
+  await expect(organizer.getByText("typo@example.test")).toHaveCount(0);
 });
 
 test("participants see published standings with ties and their own row", async () => {

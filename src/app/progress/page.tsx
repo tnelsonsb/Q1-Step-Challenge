@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { rename } from "@/app/actions";
+import { changePin, rename } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/field";
 import { Earned, ScoreBreakdown, nextBadgeText } from "@/components/score";
@@ -87,6 +87,15 @@ export default async function ProgressPage() {
           <Field id="display_name" name="display_name" label="Display name" defaultValue={progress.display_name} required minLength={2} maxLength={40} />
         </ActionForm>
       </details>
+      {!me.is_organizer && (
+        <details>
+          <summary>Change PIN</summary>
+          <ActionForm action={changePin} submit="Save PIN" tone="quiet">
+            <Field id="current" name="current" label="Current PIN" type="password" inputMode="numeric" autoComplete="current-password" required maxLength={6} className="code" />
+            <Field id="new" name="new" label="New 6-digit PIN" inputMode="numeric" autoComplete="new-password" required maxLength={6} className="code" />
+          </ActionForm>
+        </details>
+      )}
     </Shell>
   );
 }

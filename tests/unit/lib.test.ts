@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toCsv } from "@/lib/csv";
 import { deadline, longDate, weekRange } from "@/lib/format";
+import { pinOk } from "@/lib/pin";
 import { MAX_STEPS, wholeNumber } from "@/lib/whole-number";
 
 describe("wholeNumber", () => {
@@ -14,6 +15,11 @@ describe("wholeNumber", () => {
     expect(wholeNumber("", 10, "zero")).toBe(0);
     expect(wholeNumber(null, 10, "zero")).toBe(0);
   });
+});
+
+describe("pinOk", () => {
+  it.each(["482913", "000001", "112233"])("accepts %j", (pin) => expect(pinOk(pin)).toBe(true));
+  it.each(["", "12345", "1234567", "abcdef", "111111", "123456", "456789", "567890", "654321", "987654", "12 456"])("rejects %j", (pin) => expect(pinOk(pin)).toBe(false));
 });
 
 describe("dates", () => {

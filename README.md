@@ -15,7 +15,7 @@ cp .env.example .env.local  # then paste the API_URL and PUBLISHABLE_KEY printed
 npm run dev               # open http://127.0.0.1:3000
 ```
 
-Sign-in emails go to the local inbox at http://127.0.0.1:54324. Set a signup code and an organizer with the SQL under [First organizer](#4-set-the-signup-code-and-first-organizer), run against the local database:
+The app sends no email. People sign in with an email address and a 6-digit PIN. Set a signup code and an organizer with the SQL under [First organizer](#4-set-the-signup-code-and-first-organizer), run against the local database:
 
 ```sh
 psql postgresql://postgres:postgres@127.0.0.1:54322/postgres
@@ -28,7 +28,7 @@ psql postgresql://postgres:postgres@127.0.0.1:54322/postgres
 | Command | What it covers | Needs |
 | --- | --- | --- |
 | `npm run lint`, `npm run typecheck`, `npm run build` | Static checks and production build | Node |
-| `npm test` | Number input, dates, CSV | Node |
+| `npm test` | Number input, PIN rules, dates, CSV | Node |
 | `npm run test:db` | Scoring, calendar, deadlines, publishing, prizes, access rules, and that installing leaves other tools untouched | Local database |
 | `npm run test:e2e` | Sign-in through finale at phone width, with accessibility checks | Local database and a build |
 
@@ -56,16 +56,15 @@ Two things to keep in mind while sharing:
 
 To move to a dedicated project later, run the same two steps there, before staff sign up if possible. Accounts and reports would otherwise need to be moved too.
 
-### 2. Configure email sign-in
+### 2. Configure sign-in
 
-In the Supabase dashboard, under Authentication:
+People sign in with an email and a 6-digit PIN, which Supabase stores as a hashed password. No email is sent, so there is no sender or domain to set up. In the Supabase dashboard, under Authentication:
 
-- **URL configuration.** Set the Site URL to your production address, such as `https://trail.example.com`. Add `https://trail.example.com/auth/callback` as a redirect URL.
-- **If the project is shared,** these settings apply to every tool in it that uses Supabase sign-in.
-- **Email provider.** Keep email enabled, with email confirmation on. Allow new signups. The staff code controls who can join.
-- **Custom SMTP.** Connect your own sender. Supabase's built-in email is for testing and is tightly limited.
-- **Templates.** Paste `supabase/templates/sign-in.html` into both the *Confirm signup* and *Magic link* templates. It sends a code and a link. With the stock templates only the link works, and it must be opened in the browser that asked for it.
-- **Rate limits.** Raise the email, sign-in and token verification limits for launch day. Staff on hotel Wi-Fi can share one IP address.
+- **Email provider.** Keep email enabled and allow new signups. Turn **Confirm email off**. Leave the minimum password length at 6 and require no particular characters.
+- **Rate limits.** The sign-up and sign-in limit is per IP address and is the main defence against PIN guessing. Raise it only if staff on shared hotel Wi-Fi are blocked on launch day, then lower it again.
+- **If the project is shared,** these settings apply to every tool in it that uses Supabase sign-in, and the People page would list and could delete that tool's accounts too. Move one of them to its own project first.
+
+Nothing proves that a person owns the address they typed. The staff code keeps strangers out, organizers can remove an account under **People**, and prize winners are checked before an award is recorded. Use a signup code that is hard to guess.
 
 ### 3. Deploy the app
 
@@ -73,12 +72,14 @@ Deploy to any Next.js host with the two variables from `.env.example`: the proje
 
 ### 4. Set the signup code and first organizer
 
-The organizer first signs in on the site once, which verifies their email. Then run this in the Supabase SQL editor:
+Set the code, then have the organizer join on the site like anyone else. Run each line in the Supabase SQL editor:
 
 ```sql
 select trail_private.set_signup_code('choose-a-code');       -- 8 to 64 characters
 select trail_private.grant_organizer('person@example.com');  -- trail_private.revoke_organizer() removes access
 ```
+
+The second line replaces their PIN with a generated password and shows it once. Save it in a password manager, then sign in with **Organizer? Use a password**. If it is lost, run the line again for a new one.
 
 After that, organizers can change the code under Organizer > Settings. Organizers who also want to compete use **Join as a participant too**.
 
@@ -91,6 +92,10 @@ update trail.challenge_config set launch_date = '2027-01-11';
 ```
 
 Stops keep their dates, so January 11 starts at Kāʻanapali. Both options end March 28 with eight prizes. Settings locks the date after the first report.
+
+## Looking after people
+
+Under **Organizer > People** you can copy everyone's email for updates, give someone a new PIN, fix a display name, or remove an account. Someone with no reports is deleted, which frees their email. Otherwise their access ends and their reports are excluded, and you can restore them later.
 
 ## The Wednesday cycle
 

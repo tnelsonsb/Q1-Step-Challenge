@@ -37,6 +37,15 @@ export async function rename(_: ActionState, data: FormData): Promise<ActionStat
   });
 }
 
+export async function changePin(_: ActionState, data: FormData): Promise<ActionState> {
+  return attempt(async () => {
+    const reply = await call<{ ok: boolean; message?: string }>("change_pin", {
+      p_current: String(data.get("current") ?? "").trim(), p_new: String(data.get("new") ?? "").trim(),
+    });
+    return reply.ok ? { message: "PIN changed." } : { error: reply.message };
+  });
+}
+
 export type ReportState = {
   error?: string;
   fields?: { steps?: string; swim?: string; bike?: string };

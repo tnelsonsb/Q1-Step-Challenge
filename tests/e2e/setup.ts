@@ -8,7 +8,6 @@ async function wipe() {
   await sql("alter table trail.audit_log disable trigger audit_log_append_only");
   await sql("truncate trail.audit_log");
   await sql("alter table trail.audit_log enable trigger audit_log_append_only");
-  await fetch("http://127.0.0.1:54324/api/v1/messages", { method: "DELETE" });
 }
 
 export default async function setup() {

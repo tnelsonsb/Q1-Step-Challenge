@@ -79,7 +79,7 @@ describe("data isolation", () => {
     const { rows } = await w.db.query(`
       select p.proname, p.pronargs, array(select format_type(t, null) from unnest(p.proargtypes) t) as types
       from pg_proc p where p.pronamespace = 'trail'::regnamespace and (p.proname like 'org\\_%' or p.proname = 'publish_week')`);
-    expect(rows.length).toBe(11);
+    expect(rows.length).toBe(16);
     // A plausible reason lets argument validation pass so the role check is what refuses.
     for (const { proname, types } of rows) {
       const args = types.map((t: string) => (t === "text" ? "'long enough reason'" : "null")).map((v: string, i: number) => `${v}::${types[i]}`);

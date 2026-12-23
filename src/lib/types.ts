@@ -5,6 +5,7 @@ export type NextBadge = { badge: Badge; threshold: number; remaining: number };
 
 export type Me = {
   enrolled: boolean;
+  removed: boolean;
   display_name: string | null;
   is_organizer: boolean;
   registration_open: boolean;
@@ -171,4 +172,17 @@ export type OrgFinale = {
   drawing_award: Award | null;
   voided_awards: Award[];
   ticket_counts: { user_id: string; display_name: string; credited_steps: number; rank: number; qualified_weeks: number; tickets: number }[];
+};
+
+export type OrgPeople = {
+  people: {
+    user_id: string;
+    display_name: string;
+    email: string;
+    enrolled_at: string;
+    removed_at: string | null;
+    is_organizer: boolean;
+    reports: number;
+  }[];
+  not_joined: { user_id: string; email: string; created_at: string }[];
 };
