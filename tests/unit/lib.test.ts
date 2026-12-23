@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { toCsv } from "@/lib/csv";
+import { deadline, longDate, weekRange } from "@/lib/format";
+import { MAX_STEPS, wholeNumber } from "@/lib/whole-number";
+
+describe("wholeNumber", () => {
+  it.each([["0", 0], ["42000", 42000], ["42,000", 42000], [" 1,000,000 ", 1000000]])("reads %j", (text, value) => {
+    expect(wholeNumber(text, MAX_STEPS)).toBe(value);
+  });
+  it.each(["", "-1", "1.5", "1e5", "4,20", "abc", "0x10", "1000001"])("rejects %j", (text) => {
+    expect(wholeNumber(text, MAX_STEPS)).toBeNull();
+  });
+  it("treats blank as zero only when asked", () => {
+    expect(wholeNumber("", 10, "zero")).toBe(0);
+    expect(wholeNumber(null, 10, "zero")).toBe(0);
+  });
+});
+
+describe("dates", () => {
+  it("names the last Tuesday minute for an exclusive Wednesday midnight", () => {
+    expect(deadline("2027-01-13T10:00:00Z")).toBe("Tuesday, January 12, 11:59 p.m. Hawaiʻi time");
+    expect(deadline("2027-03-31T10:00:00Z")).toBe("Tuesday, March 30, 11:59 p.m. Hawaiʻi time");
+  });
+  it("keeps calendar dates fixed in any server time zone", () => {
+    expect(longDate("2027-01-04")).toBe("Monday, January 4");
+    expect(weekRange("2027-01-04")).toBe("Jan 4 to 10");
+    expect(weekRange("2027-02-22")).toBe("Feb 22 to 28");
+    expect(weekRange("2027-03-29")).toBe("Mar 29 to Apr 4");
+  });
+});
+
+describe("toCsv", () => {
+  it("quotes, keeps Hawaiian text and defuses formulas", () => {
+    expect(toCsv(["Name", "Steps"], [["Kealiʻi, K.", 5], ['=HYPERLINK("x")', -1]])).toBe(
+      '\uFEFFName,Steps\r\n"Kealiʻi, K.",5\r\n"\'=HYPERLINK(""x"")",-1\r\n',
+    );
+  });
+});

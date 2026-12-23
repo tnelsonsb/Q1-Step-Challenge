@@ -1,0 +1,106 @@
+# Maui Movement Trail
+
+The Q1 2027 individual steps challenge for Hyatt Regency Maui staff. People report three weekly totals, organizers review and publish on Wednesday, and everyone follows a virtual trail from Wailea to Haleakalā.
+
+Next.js (App Router), TypeScript, and Supabase for Postgres and Auth.
+
+## Run it locally
+
+You need Node 20.9 or newer and Docker.
+
+```sh
+npm install
+npm run db:start          # local Supabase: applies migrations and the seed
+cp .env.example .env.local  # then paste the API_URL and PUBLISHABLE_KEY printed by db:start
+npm run dev               # open http://127.0.0.1:3000
+```
+
+Sign-in emails go to the local inbox at http://127.0.0.1:54324. Set a signup code and an organizer with the SQL under [First organizer](#4-set-the-signup-code-and-first-organizer), run against the local database:
+
+```sh
+psql postgresql://postgres:postgres@127.0.0.1:54322/postgres
+```
+
+`npm run db:reset` rebuilds the local database. `npm run db:stop` stops it. If your network blocks Supabase's default image registry, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io` first.
+
+## Checks
+
+| Command | What it covers | Needs |
+| --- | --- | --- |
+| `npm run lint`, `npm run typecheck`, `npm run build` | Static checks and production build | Node |
+| `npm test` | Number input, dates, CSV | Node |
+| `npm run test:db` | Scoring, calendar, deadlines, publishing, prizes, access rules | Local database |
+| `npm run test:e2e` | Sign-in through finale at phone width, with accessibility checks | Local database and a build |
+
+Database tests run in a transaction that is rolled back. **Browser tests erase the local challenge data** and freeze the challenge clock while they run. Both refuse any database that is not on this machine. If a browser run is killed partway, run `npm run db:reset` to restore the clock. On a new machine, run `npx playwright install chromium` once.
+
+After changing a migration, run `npm run db:reset && npm run db:types`. `db:types` needs the `postgres-meta` image.
+
+## Hosted setup
+
+### 1. Create a dedicated Supabase project
+
+Create a project used only for this challenge, then link it and apply the schema with the calendar:
+
+```sh
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push --include-seed --dry-run   # review
+npx supabase db push --include-seed
+```
+
+The seed never overwrites existing rows, so running it again keeps organizer edits. Do not run `supabase config push`: `supabase/config.jsonc` holds local addresses.
+
+### 2. Configure email sign-in
+
+In the Supabase dashboard, under Authentication:
+
+- **URL configuration.** Set the Site URL to your production address, such as `https://trail.example.com`. Add `https://trail.example.com/auth/callback` as a redirect URL.
+- **Email provider.** Keep email enabled, with email confirmation on. Allow new signups. The staff code controls who can join.
+- **Custom SMTP.** Connect your own sender. Supabase's built-in email is for testing and is tightly limited.
+- **Templates.** Paste `supabase/templates/sign-in.html` into both the *Confirm signup* and *Magic link* templates. It sends a code and a link. With the stock templates only the link works, and it must be opened in the browser that asked for it.
+- **Rate limits.** Raise the email, sign-in and token verification limits for launch day. Staff on hotel Wi-Fi can share one IP address.
+
+### 3. Deploy the app
+
+Deploy to any Next.js host with the two variables from `.env.example`: the project URL and the publishable key. They are built into the browser bundle, so rebuild after changing them. The app uses no secret key. Keep the database password out of the host's settings.
+
+### 4. Set the signup code and first organizer
+
+The organizer first signs in on the site once, which verifies their email. Then run this in the Supabase SQL editor:
+
+```sql
+select private.set_signup_code('choose-a-code');       -- 8 to 64 characters
+select private.grant_organizer('person@example.com');  -- private.revoke_organizer() removes access
+```
+
+After that, organizers can change the code under Organizer > Settings. Organizers who also want to compete use **Join as a participant too**.
+
+### 5. Choose the launch date
+
+The default is Monday, January 4, 2027. To start January 11 instead, use Organizer > Settings, or:
+
+```sql
+update public.challenge_config set launch_date = '2027-01-11';
+```
+
+Stops keep their dates, so January 11 starts at Kāʻanapali. Both options end March 28 with eight prizes. Settings locks the date after the first report.
+
+## The Wednesday cycle
+
+1. Open **Organizer**. Last week says *Ready to review* once Tuesday ends, Hawaiʻi time.
+2. Check the reports. Correct or exclude any that are wrong, with a reason. Every change is logged.
+3. Select **Publish**. Pressing it twice is harmless.
+4. In a prize week, download the eligible entries, draw a winner, check their tracker summary, then record them. If they cannot be verified, draw again before recording. If the report itself was invalid, exclude it and republish first.
+5. If you correct a report after publishing, the standings stay as they were until you **Republish** with a reason. Recorded awards are kept. Void one, with a reason, to replace it.
+
+**Finale, Wednesday, March 31.** Publish every week, including the last. Under Organizer > Finale, record the highest-total certificate first. If there is a tie, draw from the leaders shown. The consistency drawing then opens without that winner. Weight it by the ticket counts, then record the result.
+
+## How it fits together
+
+- **Rules live in Postgres.** `supabase/migrations` holds scoring, Hawaiʻi-time deadlines, publishing and prize pools. The app displays what the database returns.
+- **Standings are a snapshot.** Publishing copies reviewed scores into `published_results`. Weekly and season views, entries and prize pools read only from there.
+- **Access.** Signed-in users can only read tables, limited by row level security. All writes go through functions that take identity from the session and check the role. Organizer roles are in the `private` schema, which the API does not expose.
+- **Advisor warnings.** Supabase's security advisor may flag the `SECURITY DEFINER` functions in `public`. That is intentional: each checks its caller, and `tests/db/access.test.ts` covers them.
+
+Assumptions worth knowing: one winner per weekly prize, ties rank 1, 1, 3, display names are unique, weekly entries are capped at 1,000,000 steps and 10,080 minutes per activity to catch typing mistakes, and corrections open only after the reporting deadline.
