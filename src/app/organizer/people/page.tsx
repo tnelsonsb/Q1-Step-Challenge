@@ -32,7 +32,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/organizer
   const active = people.filter((p) => !p.removed_at);
   const removed = people.filter((p) => p.removed_at);
   const matches = active.filter((p) => `${p.display_name} ${p.email}`.toLowerCase().includes(search.toLowerCase()));
-  const emails = active.map((p) => p.email).join(", ");
+  const emails = active.map((p) => p.email).join("; ");
 
   return (
     <>

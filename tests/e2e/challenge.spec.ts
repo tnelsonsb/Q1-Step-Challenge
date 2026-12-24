@@ -213,7 +213,7 @@ test("an organizer looks after people", async ({ page }) => {
   await sql(`insert into auth.users (id, aud, role, email, email_confirmed_at) values (gen_random_uuid(), 'authenticated', 'authenticated', 'typo@example.test', now())`);
   await organizer.getByRole("link", { name: "People" }).click();
   await expect(organizer.getByText("3 people in the challenge.")).toBeVisible();
-  await expect(organizer.getByLabel("All participant emails")).toHaveValue("kai@example.test, lanik@example.test, noa@example.test");
+  await expect(organizer.getByLabel("All participant emails")).toHaveValue("kai@example.test; lanik@example.test; noa@example.test");
   await inspect(organizer, "organizer-people");
 
   await organizer.getByLabel("Find by name or email").fill("kai");
