@@ -90,6 +90,7 @@ export default async function ReviewWeek({ params }: PageProps<"/organizer/weeks
   const published = week.revision > 0;
   const counted = week.reports.filter((r) => r.status === "active").length;
   const pool = week.pool.filter((e) => e.in_pool);
+  const poolSize = `${plural(pool.length, "person", "people")} and ${plural(pool.reduce((sum, e) => sum + e.tickets, 0), "ticket")}`;
 
   return (
     <>
@@ -128,7 +129,8 @@ export default async function ReviewWeek({ params }: PageProps<"/organizer/weeks
           {!published ? <p className="hint">The pool appears once this week is published.</p>
             : week.pool.length === 0 ? <p>Nobody reached 35,000 credited steps this week.</p> : (
               <>
-                <EntrantTable entrants={week.pool} caption={week.award ? "Pool when the winner was recorded" : `${plural(pool.length, "entry", "entries")} in the drawing`} />
+                {!week.award && <p className="hint">Draw outside the app with one ticket per entry: 35,000 credited steps earns one, 60,000 two and 90,000 three.</p>}
+                <EntrantTable entrants={week.pool} showPool caption={week.award ? `Pool when the winner was recorded: ${poolSize}` : `${poolSize} in the drawing`} />
                 <p><a href={`/organizer/export?type=pool&week=${week.week_start}`} download>Download eligible entries (CSV)</a></p>
                 {week.award ? <StandingAward award={week.award} />
                   : week.unpublished_changes > 0 ? <p className="notice notice-error">Republish the corrected week before drawing a winner.</p>

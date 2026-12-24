@@ -53,6 +53,9 @@ export type Home = {
   latest_published: { week_start: string; stop_name: string; rank: number | null; credited_steps: number | null } | null;
 };
 
+/** Entries in one week's prize drawing. Null on the week when there is no prize or no counted report. */
+export type Drawing = { entries: number; estimated: boolean; remaining: number | null };
+
 export type ProgressWeek = {
   week_start: string;
   stop_name: string;
@@ -62,6 +65,7 @@ export type ProgressWeek = {
   state: "published" | "excluded" | "pending" | "missed" | "open" | "in_progress";
   report: Report | null;
   published: { credited_steps: number; rank: number; qualifies: boolean; badge: Badge | null } | null;
+  drawing: Drawing | null;
 };
 
 export type Progress = {

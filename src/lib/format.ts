@@ -5,6 +5,13 @@ export const steps = (n: number) => number.format(n);
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${steps(n)} ${n === 1 ? one : many}`;
 
+/** Once a week is published its score is final, so the message looks back instead of ahead. */
+export function nextEntryText({ entries, estimated, remaining }: { entries: number; estimated: boolean; remaining: number | null }) {
+  if (!remaining) return "";
+  const next = ["first", "second", "third"][entries];
+  return estimated ? `${plural(remaining, "credited step")} to your ${next} entry.` : `You were ${plural(remaining, "credited step")} short of a ${next} entry.`;
+}
+
 /** Format a calendar date (YYYY-MM-DD) without any time-zone shift. */
 function calendar(date: string, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));

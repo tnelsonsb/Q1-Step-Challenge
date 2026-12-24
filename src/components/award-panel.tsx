@@ -4,18 +4,19 @@ import type { Award, Entrant } from "@/lib/types";
 import { ActionForm } from "./action-form";
 import { Field } from "./field";
 
-export function EntrantTable({ entrants, tickets, caption }: { entrants: Entrant[]; tickets?: boolean; caption: string }) {
+export function EntrantTable({ entrants, showPool, caption }: { entrants: Entrant[]; showPool?: boolean; caption: string }) {
   return (
     <div className="scroll">
       <table className="data">
         <caption>{caption}</caption>
-        <thead><tr><th scope="col">Name</th><th scope="col" className="num">Credited steps</th>{tickets ? <th scope="col" className="num">Tickets</th> : <th scope="col">Pool</th>}</tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col" className="num">Credited steps</th><th scope="col" className="num">Tickets</th>{showPool && <th scope="col">Pool</th>}</tr></thead>
         <tbody>
           {entrants.map((e) => (
             <tr key={e.user_id}>
               <th scope="row">{e.display_name}</th>
               <td className="num">{steps(e.credited_steps)}</td>
-              {tickets ? <td className="num">{e.tickets}</td> : <td>{e.in_pool ? (e.prior_win ? "In, has won this type before" : "In") : "Out, already won this type"}</td>}
+              <td className="num">{e.tickets}</td>
+              {showPool && <td>{e.in_pool ? (e.prior_win ? "In, has won this type before" : "In") : "Out, already won this type"}</td>}
             </tr>
           ))}
         </tbody>

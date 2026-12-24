@@ -31,7 +31,7 @@ export default async function FinalePage() {
         {f.leaders.length === 0 ? <p>No published results yet.</p> : (
           <>
             <p>{f.leaders.length > 1 ? `${f.leaders.length} people share first place. Draw one winner from this pool.` : ready ? "One person holds first place." : "Current leader. This can change until every week is published."}</p>
-            <EntrantTable entrants={f.leaders} tickets caption="Rank 1" />
+            <EntrantTable entrants={f.leaders} caption="Rank 1" />
             {f.top_award ? <StandingAward award={f.top_award} /> : ready && <AwardForm slot="trilogy_top" prize={CERTIFICATE} entrants={f.leaders} />}
           </>
         )}
@@ -43,7 +43,7 @@ export default async function FinalePage() {
           : f.drawing_pool.length === 0 ? <p>Nobody else has a verified weekly report.</p> : (
             <>
               <p>{fallback ? "Nobody else earned a finale entry, so this fallback list has everyone else with a verified weekly report, one ticket each." : `${plural(tickets, "ticket")} across ${plural(f.drawing_pool.length, "person", "people")}. Weight the drawing by ticket count.`}</p>
-              <EntrantTable entrants={f.drawing_pool} tickets caption={f.drawing_award ? "Pool when the winner was recorded" : "Eligible entries"} />
+              <EntrantTable entrants={f.drawing_pool} caption={f.drawing_award ? "Pool when the winner was recorded" : "Eligible entries"} />
               <p><a href="/organizer/export?type=finale" download>Download eligible entries (CSV)</a></p>
               {f.drawing_award ? <StandingAward award={f.drawing_award} /> : ready && <AwardForm slot="trilogy_drawing" prize={CERTIFICATE} entrants={f.drawing_pool} />}
             </>

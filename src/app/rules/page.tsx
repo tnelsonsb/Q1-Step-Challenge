@@ -31,9 +31,19 @@ export default async function RulesPage() {
         <h2>What you can earn each week</h2>
         <table className="breakdown">
           <tbody>
-            <tr><th scope="row">35,000</th><td>One finale entry, up to six for the season, and one entry in that week’s prize drawing if there is one</td></tr>
+            <tr><th scope="row">35,000</th><td>One finale entry, up to six for the season</td></tr>
             <tr><th scope="row">60,000</th><td>Weekly milestone badge</td></tr>
             <tr><th scope="row">90,000</th><td>Weekly stretch badge</td></tr>
+          </tbody>
+        </table>
+        <h2>Weekly prize drawings</h2>
+        <p>On prize weeks, your credited steps earn one drawing entry at 35,000, two at 60,000 or three at 90,000. You can earn up to three entries for that week’s prize.</p>
+        <table className="breakdown">
+          <tbody>
+            <tr><th scope="row">Under 35,000</th><td>No entries</td></tr>
+            <tr><th scope="row">35,000 to 59,999</th><td>1 entry</td></tr>
+            <tr><th scope="row">60,000 to 89,999</th><td>2 entries</td></tr>
+            <tr><th scope="row">90,000 or more</th><td>3 entries</td></tr>
           </tbody>
         </table>
         <p>Weekly drawings go first to people who have not yet won that kind of prize, coffee or merchandise. If everyone eligible has, everyone is back in.</p>

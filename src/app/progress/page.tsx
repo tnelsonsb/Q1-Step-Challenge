@@ -30,7 +30,7 @@ function Week({ week }: { week: ProgressWeek }) {
       {week.state === "missed" && <p>No report was submitted before the deadline.</p>}
       {week.state === "excluded" && <p>An organizer left this report out of the standings. Ask them if you have questions.</p>}
       {(published || week.state === "pending") && (
-        <Earned pending={!published} prize={week.prize_name} qualifies={(published ?? report)!.qualifies} badge={(published ?? report)!.badge} />
+        <Earned pending={!published} drawing={week.drawing} qualifies={(published ?? report)!.qualifies} badge={(published ?? report)!.badge} />
       )}
       {report && (
         <details>
@@ -73,10 +73,11 @@ export default async function ProgressPage() {
             </dd>
           </div>
         </dl>
-        <p className="hint">Season totals and finale entries count published weeks only. Each week with 35,000 or more earns one entry, up to six.</p>
+        <p className="hint">Season totals and finale entries count published weeks only. Each week with 35,000 or more earns one finale entry, up to six.</p>
       </section>
 
       <h2>Week by week</h2>
+      <p className="hint">On prize weeks, 35,000 credited steps earns one drawing entry, 60,000 earns two and 90,000 earns three.</p>
       {progress.weeks.length === 0
         ? <p className="panel">Your first week is {weekRange(progress.first_week)}.</p>
         : <ol className="weeks">{progress.weeks.map((w) => <Week key={w.week_start} week={w} />)}</ol>}

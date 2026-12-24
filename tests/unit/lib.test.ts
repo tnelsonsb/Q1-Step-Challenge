@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toCsv } from "@/lib/csv";
-import { deadline, longDate, weekRange } from "@/lib/format";
+import { deadline, longDate, nextEntryText, weekRange } from "@/lib/format";
 import { pinOk } from "@/lib/pin";
 import { MAX_STEPS, wholeNumber } from "@/lib/whole-number";
 
@@ -20,6 +20,15 @@ describe("wholeNumber", () => {
 describe("pinOk", () => {
   it.each(["482913", "000001", "112233"])("accepts %j", (pin) => expect(pinOk(pin)).toBe(true));
   it.each(["", "12345", "1234567", "abcdef", "111111", "123456", "456789", "567890", "654321", "987654", "12 456"])("rejects %j", (pin) => expect(pinOk(pin)).toBe(false));
+});
+
+describe("nextEntryText", () => {
+  it.each([
+    [{ entries: 1, estimated: true, remaining: 4000 }, "4,000 credited steps to your second entry."],
+    [{ entries: 0, estimated: true, remaining: 1 }, "1 credited step to your first entry."],
+    [{ entries: 2, estimated: false, remaining: 500 }, "You were 500 credited steps short of a third entry."],
+    [{ entries: 3, estimated: false, remaining: null }, ""],
+  ])("describes %j", (drawing, text) => expect(nextEntryText(drawing)).toBe(text));
 });
 
 describe("dates", () => {

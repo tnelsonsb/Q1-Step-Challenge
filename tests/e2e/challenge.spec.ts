@@ -160,7 +160,7 @@ test("reports a week, sees the score at once and can edit until the cutoff", asy
 });
 
 test("participants cannot reach organizer tools or other people's reports", async () => {
-  await participant("Lani K.", "2027-01-05T20:00:00Z", { "2027-01-04": [90000, 0, 0], "2027-01-11": [36000, 0, 0] });
+  await participant("Lani K.", "2027-01-05T20:00:00Z", { "2027-01-04": [90000, 0, 0], "2027-01-11": [90000, 0, 0] });
   await participant("Noa", "2027-01-05T20:00:00Z", { "2027-01-04": [47000, 0, 0], "2027-01-11": [20000, 0, 0] });
   for (const path of ["/organizer", "/organizer/weeks/2027-01-04", "/organizer/finale", "/organizer/people", "/organizer/settings"]) {
     await kai.goto(path);
@@ -259,13 +259,30 @@ test("participants see published standings with ties and their own row", async (
 });
 
 test("records a verified weekly winner and exports the pool", async () => {
+  await clock("2027-01-18T08:00");
+  await kai.goto("/report");
+  await kai.getByLabel("Device-tracked steps").fill("56000");
+  await kai.getByRole("button", { name: "Submit report" }).click();
+  await expect(kai.getByRole("heading", { name: "Saved: 56,000 credited steps" })).toBeVisible();
+  await kai.goto("/progress");
+  await expect(kai.getByText("Estimated: 1 entry in this week’s prize drawing")).toBeVisible();
+  await expect(kai.getByText("4,000 credited steps to your second entry.")).toBeVisible();
+  await inspect(kai, "progress-estimate");
+
   await clock("2027-01-20T09:00");
   await organizer.goto("/organizer/weeks/2027-01-11");
-  await organizer.getByRole("button", { name: "Publish 2 results" }).click();
-  await expect(organizer.getByText("1 entry in the drawing")).toBeVisible();
+  await organizer.getByRole("button", { name: "Publish 3 results" }).click();
+  await expect(organizer.getByText("2 people and 4 tickets in the drawing")).toBeVisible();
+  const entrants = organizer.getByRole("table");
+  await expect(entrants.getByRole("row", { name: /Kai Nāone/ }).getByRole("cell")).toHaveText(["56,000", "1", "In"]);
+  await expect(entrants.getByRole("row", { name: /Lani K\./ }).getByRole("cell")).toHaveText(["90,000", "3", "In"]);
+  await kai.goto("/progress");
+  await expect(kai.getByText("1 entry in this week’s prize drawing", { exact: true })).toBeVisible();
+  await expect(kai.getByText("Estimated")).toHaveCount(0);
+  await inspect(kai, "progress-entries");
   const download = organizer.waitForEvent("download");
   await organizer.getByRole("link", { name: "Download eligible entries" }).click();
-  expect(await readFile(await (await download).path(), "utf8")).toBe("\uFEFFDisplay name,Credited steps,Tickets\r\nLani K.,36000,1\r\n");
+  expect(await readFile(await (await download).path(), "utf8")).toBe("\uFEFFDisplay name,Credited steps,Tickets\r\nKai Nāone,56000,1\r\nLani K.,90000,3\r\n");
   await organizer.getByLabel("Winner").selectOption({ label: "Lani K." });
   await organizer.getByLabel(/I checked/).check();
   await organizer.getByRole("button", { name: "Record verified winner" }).click();
@@ -297,7 +314,7 @@ test("finishes the season with both certificates", async () => {
   await organizer.getByLabel(/I checked/).check();
   await organizer.getByRole("button", { name: "Record verified winner" }).click();
   await expect(organizer.getByText("Lani K. won: Trilogy Sailing gift certificate (reference value $277)")).toBeVisible();
-  await expect(organizer.getByText("2 tickets across 2 people")).toBeVisible();
+  await expect(organizer.getByText("3 tickets across 2 people")).toBeVisible();
   await expect(organizer.getByLabel("Winner").locator("option")).toHaveText(["Choose from the pool", "Kai Nāone", "Noa"]);
   await organizer.getByLabel("Winner").selectOption({ label: "Noa" });
   await organizer.getByLabel(/I checked/).check();

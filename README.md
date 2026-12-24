@@ -102,7 +102,7 @@ Under **Organizer > People** you can copy everyone's email for updates, give som
 1. Open **Organizer**. Last week says *Ready to review* once Tuesday ends, Hawaiʻi time.
 2. Check the reports. Correct or exclude any that are wrong, with a reason. Every change is logged.
 3. Select **Publish**. Pressing it twice is harmless.
-4. In a prize week, download the eligible entries, draw a winner, check their tracker summary, then record them. If they cannot be verified, draw again before recording. If the report itself was invalid, exclude it and republish first.
+4. In a prize week, download the eligible entries and draw a winner with one ticket per entry (one at 35,000 credited steps, two at 60,000, three at 90,000). Check their tracker summary, then record them. If they cannot be verified, draw again before recording. If the report itself was invalid, exclude it and republish first.
 5. If you correct a report after publishing, the standings stay as they were until you **Republish** with a reason. Recorded awards are kept. Void one, with a reason, to replace it.
 
 **Finale, Wednesday, March 31.** Publish every week, including the last. Under Organizer > Finale, record the highest-total certificate first. If there is a tie, draw from the leaders shown. The consistency drawing then opens without that winner. Weight it by the ticket counts, then record the result.
