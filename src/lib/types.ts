@@ -21,6 +21,7 @@ export type Report = {
   credited_steps: number;
   qualifies: boolean;
   badge: Badge | null;
+  entries: number;
   next_badge: NextBadge | null;
   status: "active" | "excluded";
   adjusted: boolean;
@@ -53,8 +54,8 @@ export type Home = {
   latest_published: { week_start: string; stop_name: string; rank: number | null; credited_steps: number | null } | null;
 };
 
-/** Entries in one week's prize drawing. Null on the week when there is no prize or no counted report. */
-export type Drawing = { entries: number; estimated: boolean; remaining: number | null };
+/** Finale entries from one week. A prize week gives the same number in its drawing. Null without a counted report. */
+export type Entries = { entries: number; estimated: boolean; remaining: number | null };
 
 export type ProgressWeek = {
   week_start: string;
@@ -65,7 +66,7 @@ export type ProgressWeek = {
   state: "published" | "excluded" | "pending" | "missed" | "open" | "in_progress";
   report: Report | null;
   published: { credited_steps: number; rank: number; qualifies: boolean; badge: Badge | null } | null;
-  drawing: Drawing | null;
+  entries: Entries | null;
 };
 
 export type Progress = {

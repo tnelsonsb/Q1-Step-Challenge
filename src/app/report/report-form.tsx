@@ -4,7 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { submitReport, type ReportState } from "@/app/actions";
 import { ScoreBreakdown, badgeName } from "@/components/score";
-import { steps } from "@/lib/format";
+import { plural, steps } from "@/lib/format";
 import type { Report } from "@/lib/types";
 
 const FIELDS = [
@@ -32,7 +32,7 @@ export function ReportForm({ week, stop, range, deadline, report }: { week: stri
         <p>{stop}, {range}. <span className="tag tag-pending">Pending</span></p>
         <ScoreBreakdown report={saved} />
         <p>
-          {saved.qualifies ? "You reached 35,000, enough for a finale entry once this week is published." : "A finale entry takes 35,000 credited steps."}
+          {saved.entries > 0 ? `Estimated: ${plural(saved.entries, "finale entry", "finale entries")} once this week is published.` : "Finale entries start at 35,000 credited steps."}
           {saved.badge && ` You also reached the ${badgeName(saved.badge).toLowerCase()}.`}
         </p>
         <p className="hint">You can change your totals until {deadline}. Standings update after organizers publish the week.</p>

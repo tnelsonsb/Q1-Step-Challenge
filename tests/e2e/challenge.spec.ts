@@ -153,7 +153,7 @@ test("reports a week, sees the score at once and can edit until the cutoff", asy
 
   await kai.goto("/progress");
   await expect(kai.getByText("Pending", { exact: true })).toBeVisible();
-  await expect(kai.getByText("0 of 6")).toBeVisible();
+  await expect(kai.locator(".facts div", { hasText: "Finale entries" }).locator("dd")).toHaveText("0");
   await inspect(kai, "progress-pending");
   await kai.goto("/standings");
   await expect(kai.getByText("No weeks are published yet")).toBeVisible();
@@ -252,7 +252,7 @@ test("participants see published standings with ties and their own row", async (
   await expect(kai.getByText("Total of 1 published week.")).toBeVisible();
   await kai.goto("/progress");
   await expect(kai.getByText("Published", { exact: true })).toBeVisible();
-  await expect(kai.getByText("1 of 6")).toBeVisible();
+  await expect(kai.locator(".facts div", { hasText: "Finale entries" }).locator("dd")).toHaveText("1");
   await inspect(kai, "progress");
   await kai.goto("/rules");
   await inspect(kai, "rules");
@@ -266,6 +266,7 @@ test("records a verified weekly winner and exports the pool", async () => {
   await expect(kai.getByRole("heading", { name: "Saved: 56,000 credited steps" })).toBeVisible();
   await kai.goto("/progress");
   await expect(kai.getByText("Estimated: 1 entry in this week’s prize drawing")).toBeVisible();
+  await expect(kai.getByText("Estimated: 1 finale entry")).toBeVisible();
   await expect(kai.getByText("4,000 credited steps to your second entry.")).toBeVisible();
   await inspect(kai, "progress-estimate");
 

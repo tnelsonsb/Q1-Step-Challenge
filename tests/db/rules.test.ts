@@ -159,7 +159,7 @@ describe("publishing", () => {
     await w.publish(JAN4);
     progress = await w.rpc(kai, "get_progress");
     expect(progress.weeks.at(-1)).toMatchObject({ state: "published", published: { rank: 1, badge: "milestone" } });
-    expect(progress.season).toEqual({ total: 61000, rank: 1, finale_entries: 1 });
+    expect(progress.season).toEqual({ total: 61000, rank: 1, finale_entries: 2 });
   });
 
   it("refuses to publish before the cutoff and is safe to retry", async () => {
@@ -272,7 +272,7 @@ describe("standings and prizes", () => {
     expect((await w.rpc(w.organizer, "org_week", JAN11)).pool).toHaveLength(1);
   });
 
-  it("caps finale entries at six, excludes the first winner and weights the drawing", async () => {
+  it("adds up finale entries all season without a cap, excludes the first winner and weights the drawing", async () => {
     const [a, b, c] = [await w.join("Ana"), await w.join("Ben"), await w.join("Cal")];
     for (const [i, week] of ALL_WEEKS.entries()) {
       await w.report(a, week, 90000);
@@ -287,7 +287,7 @@ describe("standings and prizes", () => {
     let finale = await w.rpc(w.organizer, "org_finale");
     expect(finale.blockers).toEqual([]);
     expect(finale.ticket_counts).toMatchObject([
-      { display_name: "Ana", qualified_weeks: 12, tickets: 6 }, { display_name: "Ben", qualified_weeks: 7, tickets: 6 }, { display_name: "Cal", tickets: 1 },
+      { display_name: "Ana", qualified_weeks: 12, tickets: 36 }, { display_name: "Ben", qualified_weeks: 7, tickets: 7 }, { display_name: "Cal", tickets: 1 },
     ]);
     expect(finale.drawing_pool).toEqual([]);
     await expect(w.award(b, null, "trilogy_drawing")).rejects.toThrow(/highest-total certificate first/);
@@ -295,7 +295,7 @@ describe("standings and prizes", () => {
     const top = await w.award(a, null, "trilogy_top");
     finale = await w.rpc(w.organizer, "org_finale");
     expect(finale.top_award).toMatchObject({ winner_id: a, reference_value_usd: 277 });
-    expect(finale.drawing_pool).toMatchObject([{ user_id: b, tickets: 6, fallback: false }, { user_id: c, tickets: 1 }]);
+    expect(finale.drawing_pool).toMatchObject([{ user_id: b, tickets: 7, fallback: false }, { user_id: c, tickets: 1 }]);
     await expect(w.award(a, null, "trilogy_drawing")).rejects.toThrow(/not in the eligible pool/);
     await w.award(b, null, "trilogy_drawing");
     await expect(w.rpc(w.organizer, "org_void_award", top, "changed my mind")).rejects.toThrow(/Void the consistency drawing first/);

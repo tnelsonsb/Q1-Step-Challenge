@@ -29,9 +29,7 @@ function Week({ week }: { week: ProgressWeek }) {
       {week.state === "in_progress" && <p>Reporting opens {hawaiiDay(week.opens_at)}.</p>}
       {week.state === "missed" && <p>No report was submitted before the deadline.</p>}
       {week.state === "excluded" && <p>An organizer left this report out of the standings. Ask them if you have questions.</p>}
-      {(published || week.state === "pending") && (
-        <Earned pending={!published} drawing={week.drawing} qualifies={(published ?? report)!.qualifies} badge={(published ?? report)!.badge} />
-      )}
+      {week.entries && <Earned entries={week.entries} badge={(published ?? report)!.badge} hasPrize={Boolean(week.prize_name)} />}
       {report && (
         <details>
           <summary>Submitted totals</summary>
@@ -49,7 +47,6 @@ function Week({ week }: { week: ProgressWeek }) {
 export default async function ProgressPage() {
   const me = await requireParticipant();
   const progress = await call<Progress>("get_progress");
-  const entries = progress.season?.finale_entries ?? 0;
 
   return (
     <Shell me={me}>
@@ -59,10 +56,7 @@ export default async function ProgressPage() {
           <div><dt>Season</dt><dd>{progress.season ? <>{steps(progress.season.total)} credited steps, rank {progress.season.rank}</> : "Nothing published yet"}</dd></div>
           <div>
             <dt>Finale entries</dt>
-            <dd>
-              {entries} of 6
-              <span className="ticks" aria-hidden>{Array.from({ length: 6 }, (_, i) => <i key={i} data-on={i < entries} />)}</span>
-            </dd>
+            <dd>{progress.season?.finale_entries ?? 0}</dd>
           </div>
           <div>
             <dt>Next badge</dt>
@@ -73,11 +67,11 @@ export default async function ProgressPage() {
             </dd>
           </div>
         </dl>
-        <p className="hint">Season totals and finale entries count published weeks only. Each week with 35,000 or more earns one finale entry, up to six.</p>
+        <p className="hint">Season totals and finale entries count published weeks only. Finale entries add up all season with no limit.</p>
       </section>
 
       <h2>Week by week</h2>
-      <p className="hint">On prize weeks, 35,000 credited steps earns one drawing entry, 60,000 earns two and 90,000 earns three.</p>
+      <p className="hint">Each week, 35,000 credited steps earns one finale entry, 60,000 earns two and 90,000 earns three. On prize weeks, you get the same number of entries in that week’s prize drawing.</p>
       {progress.weeks.length === 0
         ? <p className="panel">Your first week is {weekRange(progress.first_week)}.</p>
         : <ol className="weeks">{progress.weeks.map((w) => <Week key={w.week_start} week={w} />)}</ol>}

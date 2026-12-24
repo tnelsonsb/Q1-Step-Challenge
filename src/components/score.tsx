@@ -1,5 +1,5 @@
 import { nextEntryText, plural, steps } from "@/lib/format";
-import type { Badge, Drawing, NextBadge, Report } from "@/lib/types";
+import type { Badge, Entries, NextBadge, Report } from "@/lib/types";
 
 export const badgeName = (badge: Badge) => (badge === "stretch" ? "Weekly stretch badge" : "Weekly milestone badge");
 
@@ -21,19 +21,16 @@ export function nextBadgeText(next: NextBadge) {
   return `${badgeName(next.badge)}, at ${steps(next.threshold)} credited steps in one week. You were ${steps(next.remaining)} short in your latest report.`;
 }
 
-export function Earned({ qualifies, badge, drawing, pending }: { qualifies: boolean; badge: Badge | null; drawing: Drawing | null; pending: boolean }) {
+export function Earned({ entries, badge, hasPrize }: { entries: Entries; badge: Badge | null; hasPrize: boolean }) {
+  const estimated = entries.estimated ? "Estimated: " : "";
   return (
     <>
       <ul className="earned">
-        <li data-yes={qualifies}>{qualifies ? (pending ? "One finale entry once published" : "One finale entry") : "No finale entry (needs 35,000)"}</li>
-        {drawing && (
-          <li data-yes={drawing.entries > 0}>
-            {drawing.estimated && "Estimated: "}{plural(drawing.entries, "entry", "entries")} in this week’s prize drawing
-          </li>
-        )}
+        <li data-yes={entries.entries > 0}>{estimated}{plural(entries.entries, "finale entry", "finale entries")}</li>
+        {hasPrize && <li data-yes={entries.entries > 0}>{estimated}{plural(entries.entries, "entry", "entries")} in this week’s prize drawing</li>}
         {badge && <li data-yes>{badgeName(badge)}</li>}
       </ul>
-      {drawing?.remaining && <p className="hint">{nextEntryText(drawing)}</p>}
+      {entries.remaining && <p className="hint">{nextEntryText(entries)}</p>}
     </>
   );
 }

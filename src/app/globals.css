@@ -93,9 +93,6 @@ fieldset { border: 0; padding: 0; }
 .facts { display: grid; gap: 0.7rem; }
 .facts dt { font-size: 0.9375rem; color: var(--ink-soft); }
 .facts dd { font-weight: 650; }
-.ticks { display: inline-flex; gap: 5px; margin-left: 0.75rem; }
-.ticks i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--lagoon); }
-.ticks i[data-on="true"] { background: var(--sunrise); border-color: var(--sunrise); }
 
 .notice { padding: 0.75rem 0.9rem; border-radius: 8px; background: var(--sand); border: 1px solid var(--sand-deep); }
 .notice-error { background: #fdeeea; border-color: #e5b3a9; color: #7c1f13; }

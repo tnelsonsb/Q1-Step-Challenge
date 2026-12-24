@@ -55,7 +55,7 @@ export default async function FinalePage() {
       {f.ticket_counts.length === 0 ? <p className="hint">Counts appear after the first week is published.</p> : (
         <div className="scroll">
           <table className="data">
-            <caption>One entry per published week at 35,000 or more, up to six</caption>
+            <caption>Each published week earns one entry at 35,000, two at 60,000 or three at 90,000</caption>
             <thead><tr><th scope="col">Name</th><th scope="col" className="num">Season total</th><th scope="col" className="num">Qualified weeks</th><th scope="col" className="num">Entries</th></tr></thead>
             <tbody>{f.ticket_counts.map((t) => (
               <tr key={t.user_id}><th scope="row">{t.display_name}</th><td className="num">{steps(t.credited_steps)}</td><td className="num">{t.qualified_weeks}</td><td className="num">{t.tickets}</td></tr>
